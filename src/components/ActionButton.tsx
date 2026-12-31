@@ -1,3 +1,5 @@
+import { NotoSansKR_700Bold } from "@expo-google-fonts/noto-sans-kr/700Bold";
+import { useFonts } from "expo-font";
 import { Pressable, Text, StyleSheet } from "react-native";
 import { colors } from "./colors";
 export function ActionButton({
@@ -13,6 +15,7 @@ export function ActionButton({
   secondary?: boolean;
   disabled?: boolean;
 }) {
+  const [loaded] = useFonts({ NotoSansKR_700Bold });
   return (
     <Pressable
       accessibilityRole="button"
@@ -24,7 +27,12 @@ export function ActionButton({
       <Text
         style={{
           color: secondary ? colors.ink : colors.white,
-          fontWeight: "600",
+          fontFamily: loaded ? "NotoSansKR_700Bold" : undefined,
+          fontWeight: loaded ? undefined : "700",
+          fontSize: 14,
+          lineHeight: 17,
+          letterSpacing: 0,
+          includeFontPadding: false,
         }}
       >
         {label}
@@ -34,17 +42,18 @@ export function ActionButton({
 }
 const s = StyleSheet.create({
   button: {
-    flexGrow: 1,
-    minHeight: 44,
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "transparent",
+    height: 42,
     borderRadius: 8,
     backgroundColor: colors.ink,
     justifyContent: "center",
     alignItems: "center",
-    padding: 10,
+    paddingHorizontal: 10,
   },
   secondary: {
     backgroundColor: colors.white,
-    borderWidth: 1,
     borderColor: colors.line,
   },
 });
