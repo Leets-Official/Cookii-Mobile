@@ -1,0 +1,180 @@
+import { strings } from "../strings";
+import type { CameraMode } from "./types";
+import { useRef, useState, useEffect } from "react";
+import { Platform } from "react-native";
+import type { CameraView, LensInfo } from "expo-camera";
+import type { CaptureAsset } from "../media/types";
+import { useRecording, VIDEO_SECONDS } from "./useRecording";
+import { usePermissions } from "./usePermissions";
+import type { RecordNotification } from "../records/recordPolicy";
+import { rememberCapture } from "../media/mediaMetadata";
+const WIDE_LENS = "AVCaptureDeviceTypeBuiltInWideAngleCamera";
+export const ULTRA_WIDE_LENS = "AVCaptureDeviceTypeBuiltInUltraWideCamera";
+
+export function useCamera(
+  initialMode: CameraMode,
+  expiresAt?: number,
+  notification?: RecordNotification,
+) {
+  const camera = useRef<CameraView>(null);
+  const [mode, setMode] = useState(initialMode);
+  const [flashOn, setFlashOn] = useState(false);
+  const [halfZoom, setHalfZoom] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [lenses, setLenses] = useState<LensInfo[]>([]);
+  const [selectedLens, setSelectedLens] = useState<string | undefined>();
+  const [switchingMode, setSwitchingMode] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [facing, setFacing] = useState<"back" | "front">("back");
+  const [error, setError] = useState("");
+  const [photo, setPhoto] = useState<CaptureAsset | null>(null);
+  const operation = useRef(false);
+  const active = useRef(true);
+
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const permissions = usePermissions(mode, setMode, setError);
+  const recordingState = useRecording(
+    camera,
+    expiresAt,
+    notification,
+    setProcessing,
+    setError,
+  );
+  const { recording, video, record, resetVideo } = recordingState;
+  const controlsLocked = recording || processing || switchingMode;
+  const continuousHalfZoom =
+    facing === "back" && halfZoom && selectedLens !== ULTRA_WIDE_LENS;
+  const hasUltraWide =
+    continuousHalfZoom ||
+    (Platform.OS === "ios" &&
+      facing === "back" &&
+      lenses.some((lens) => lens.deviceType === ULTRA_WIDE_LENS));
+  const showingPreview = video !== null || photo !== null;
+  const flashAvailable = facing === "back" && selectedLens !== ULTRA_WIDE_LENS;
+  async function changeMode(next: "photo" | "video") {
+    if (operation.current || switchingMode || mode === next) return;
+    setSwitchingMode(true);
+
+    try {
+      if (next === "video" && !(await permissions.ensureMicrophone())) return;
+      if (!active.current) return;
+      setReady(false);
+      resetVideo();
+      setError("");
+      setHalfZoom(false);
+      setSelectedLens(undefined);
+      setZoom((value) => Math.max(1, value));
+      setMode(next);
+    } catch {
+      if (active.current) setError(strings.camera.micCheck);
+    } finally {
+      if (active.current) setSwitchingMode(false);
+    }
+  }
+
+  function chooseLens(ultraWide: boolean, presetZoom = 1) {
+    if (controlsLocked || operation.current) return;
+    setHalfZoom(false);
+    setZoom(presetZoom);
+    const next = ultraWide
+      ? ULTRA_WIDE_LENS
+      : lenses.find((lens) => lens.deviceType === WIDE_LENS)?.deviceType;
+    if (next !== selectedLens) setReady(false);
+    setSelectedLens(next);
+    if (ultraWide) setFlashOn(false);
+  }
+
+  function flipCamera() {
+    if (controlsLocked || operation.current) return;
+    setReady(false);
+    setFlashOn(false);
+    setZoom(1);
+    setHalfZoom(false);
+    setLenses([]);
+    setSelectedLens(undefined);
+    setFacing(facing === "back" ? "front" : "back");
+  }
+
+  async function capture() {
+    // 셔터를 연속으로 눌러도 촬영 요청은 한 번만 처리한다.
+    if (operation.current || !ready || !camera.current) return;
+    const secondsLeft =
+      expiresAt === undefined ? VIDEO_SECONDS : (expiresAt - Date.now()) / 1000;
+    if (secondsLeft <= 0) {
+      return;
+    }
+    operation.current = true;
+    const capturedAt = Date.now();
+    setError("");
+    try {
+      if (mode === "photo") {
+        setProcessing(true);
+        const result = await camera.current.takePictureAsync({
+          imageType: "jpg",
+        });
+        rememberCapture(result.uri, capturedAt, notification);
+        if (active.current)
+          setPhoto({
+            uri: result.uri,
+            width: result.width,
+            height: result.height,
+            type: "image",
+            mimeType: "image/jpeg",
+            fileName: "record.jpg",
+          });
+      } else {
+        await record(camera.current, secondsLeft, capturedAt);
+      }
+    } catch {
+      if (active.current) setError(strings.camera.captureFailed);
+    } finally {
+      operation.current = false;
+      if (active.current) {
+        setProcessing(false);
+      }
+    }
+  }
+
+  function retake() {
+    setReady(false);
+    setPhoto(null);
+    resetVideo();
+  }
+  return {
+    camera,
+    mode,
+    flashOn,
+    setFlashOn,
+    zoom,
+    setZoom,
+    selectedLens,
+    setLenses,
+    switchingMode,
+    ready,
+    setReady,
+    processing,
+    facing,
+    error,
+    setError,
+    photo,
+    controlsLocked,
+    continuousHalfZoom,
+    setHalfZoom,
+    hasUltraWide,
+    showingPreview,
+    flashAvailable,
+    changeMode,
+    chooseLens,
+    flipCamera,
+    capture,
+    retake,
+    permissions,
+    recordingState,
+  };
+}
