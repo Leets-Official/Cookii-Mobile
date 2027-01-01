@@ -2,7 +2,11 @@ import type { ImagePickerAsset } from "expo-image-picker";
 export type GalleryAsset = ImagePickerAsset & {
   videoCapturedAt?: number | null;
 };
-export type MediaAction = "photo" | "video" | { galleryLimit: number };
+export type GalleryRequest = {
+  galleryLimit: number;
+};
+export type GalleryIssue = "VIDEO_TOO_LONG" | "INVALID_FILE";
+export type MediaAction = "photo" | "video" | GalleryRequest;
 export type CaptureAsset = {
   uri: string;
   width: number;
@@ -14,11 +18,11 @@ export type CaptureAsset = {
 };
 export type MediaResult =
   | { status: "success"; asset: ImagePickerAsset }
-  | { status: "selected"; assets: GalleryAsset[] }
+  | { status: "selected"; assets: GalleryAsset[]; issues: GalleryIssue[] }
   | { status: "cancelled" }
   | {
       status: "error";
       message: string;
       showSettings?: boolean;
-      code?: "VIDEO_TOO_LONG" | "INVALID_FILE";
+      issues?: GalleryIssue[];
     };

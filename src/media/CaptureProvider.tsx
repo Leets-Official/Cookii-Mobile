@@ -16,7 +16,12 @@ import { Camera } from "expo-camera";
 import { NoticeDialog } from "../components/NoticeDialog";
 import { CameraScreen } from "../camera/CameraScreen";
 import { recoverGallery, selectGallery } from "./picker";
-import type { MediaAction, MediaResult } from "./types";
+import type {
+  GalleryIssue,
+  GalleryRequest,
+  MediaAction,
+  MediaResult,
+} from "./types";
 
 type Select = (
   action: MediaAction,
@@ -32,35 +37,48 @@ export function useSelectMedia() {
   return select;
 }
 
-const FileErrorContext = createContext<
-  ((code: "INVALID_FILE" | "VIDEO_TOO_LONG") => void) | null
+type GalleryNotice = { issues: GalleryIssue[]; request: GalleryRequest };
+const GalleryNoticeContext = createContext<
+  ((notice: GalleryNotice) => void) | null
 >(null);
 
+function notifyGallery(
+  result: MediaResult,
+  request: GalleryRequest,
+  show: (notice: GalleryNotice) => void,
+) {
+  if (
+    (result.status === "selected" || result.status === "error") &&
+    result.issues?.length
+  ) {
+    show({ issues: result.issues, request });
+  }
+}
+
 export function usePendingGallery(
-  remaining: number,
+  request: GalleryRequest,
   onResult: (result: MediaResult) => void,
 ) {
-  const showError = useContext(FileErrorContext);
+  const show = useContext(GalleryNoticeContext);
   const recovery = useRef<ReturnType<typeof recoverGallery> | null>(null);
   const delivered = useRef(false);
   useEffect(() => {
     if (Platform.OS !== "android" || delivered.current) return;
     let active = true;
     // 개발 모드에서 effect가 다시 실행되어도 같은 복구 요청을 공유한다.
-    recovery.current ??= recoverGallery(remaining);
+    recovery.current ??= recoverGallery(request.galleryLimit);
     recovery.current.then((result) => {
       if (!active || delivered.current) return;
       delivered.current = true;
       recovery.current = null;
       if (!result || result.status === "cancelled") return;
-      if (result.status === "error" && result.code && showError)
-        showError(result.code);
-      else onResult(result);
+      if (show) notifyGallery(result, request, show);
+      onResult(result);
     });
     return () => {
       active = false;
     };
-  }, [remaining, onResult, showError]);
+  }, [request, onResult, show]);
 }
 
 export function CaptureProvider({ children }: { children: ReactNode }) {
@@ -72,9 +90,14 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const resolver = useRef<((result: MediaResult) => void) | null>(null);
   const busy = useRef(false);
-  const [fileError, setFileError] = useState<
-    "INVALID_FILE" | "VIDEO_TOO_LONG"
-  >();
+  const [notice, setNotice] = useState<GalleryNotice>();
+  function dismissIssue() {
+    setNotice((current) =>
+      current && current.issues.length > 1
+        ? { ...current, issues: current.issues.slice(1) }
+        : undefined,
+    );
+  }
   const [permissionNotice, setPermissionNotice] = useState(false);
   const [noticeError, setNoticeError] = useState("");
 
@@ -110,7 +133,15 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     try {
       if (typeof action === "object") {
         const result = await selectGallery(action.galleryLimit);
-        if (result.status === "error" && result.code) setFileError(result.code);
+        // iOS 선택 창이 닫히기 전에 안내 팝업이 열려 가려지는 현상을 피한다.
+        if (
+          Platform.OS === "ios" &&
+          action.galleryLimit > 0 &&
+          result.status !== "cancelled"
+        ) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 500));
+        }
+        notifyGallery(result, action, setNotice);
         return result;
       }
       let permission = await Camera.getCameraPermissionsAsync();
@@ -137,23 +168,25 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
 
   return (
     <CaptureContext.Provider value={select}>
-      <FileErrorContext.Provider value={setFileError}>
+      <GalleryNoticeContext.Provider value={setNotice}>
         {children}
-      </FileErrorContext.Provider>
-      <NoticeDialog
-        visible={!!fileError}
-        title={
-          fileError === "VIDEO_TOO_LONG"
-            ? strings.common.tooLong
-            : strings.common.invalidFile
-        }
-        message={
-          fileError === "INVALID_FILE"
-            ? strings.common.chooseAnother
-            : undefined
-        }
-        onClose={() => setFileError(undefined)}
-      />
+      </GalleryNoticeContext.Provider>
+      {notice && (
+        <NoticeDialog
+          visible
+          title={
+            notice.issues[0] === "VIDEO_TOO_LONG"
+              ? strings.common.tooLong
+              : strings.common.invalidFile
+          }
+          message={
+            notice.issues[0] === "INVALID_FILE"
+              ? strings.common.chooseAnother
+              : undefined
+          }
+          onClose={dismissIssue}
+        />
+      )}
       <NoticeDialog
         visible={permissionNotice}
         title={strings.media.cameraDenied}

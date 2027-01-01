@@ -1,4 +1,5 @@
 // TODO: 팀 웹 주소 연결 후 이 파일 전체와 App.tsx의 임시 화면 분기를 제거 예정입니다
+import { useState } from "react";
 import { albumCaptureTime } from "./media/mediaMetadata";
 import { strings } from "./strings";
 import type { MediaResult } from "./media/types";
@@ -7,14 +8,15 @@ import { Alert, Button, Text, View } from "react-native";
 
 export function SetupScreen() {
   const select = useSelectMedia();
-  // TODO(web): 테스트용 3개 대신 그날 앨범에서 전달한 남은 개수를 사용한다.
-  const galleryLimit = 3;
-  usePendingGallery(galleryLimit, showGalleryResult);
-  async function openGallery() {
-    showGalleryResult(await select({ galleryLimit }));
+  const [selection, setSelection] = useState<string[]>([]);
+  const gallery = { galleryLimit: 3 };
+  usePendingGallery(gallery, showGalleryResult);
+  async function openGallery(remaining = gallery.galleryLimit) {
+    showGalleryResult(await select({ ...gallery, galleryLimit: remaining }));
   }
   function showGalleryResult(result: MediaResult) {
-    if (result.status === "error" && !result.code) Alert.alert(result.message);
+    if (result.status === "error" && !result.issues?.length)
+      Alert.alert(result.message);
     if (result.status !== "selected") return;
     // TODO(web): 오늘 대신 웹에서 선택한 앨범 날짜를 전달한다.
     const albumDay = new Date();
@@ -30,7 +32,9 @@ export function SetupScreen() {
         .filter(Boolean)
         .join(" · ");
     });
-    Alert.alert("선택 완료", labels.join("\n"));
+    // 오류 안내와 선택 완료 팝업이 겹치지 않게 정상 파일은 화면에도 남긴다.
+    setSelection(labels);
+    if (!result.issues.length) Alert.alert("선택 완료", labels.join("\n"));
   }
   async function openCamera(withTimer = false) {
     const now = Date.now();
@@ -67,7 +71,13 @@ export function SetupScreen() {
       {__DEV__ && (
         <>
           <Button title="카메라" onPress={() => openCamera()} />
-          <Button title={strings.media.pick} onPress={openGallery} />
+          <Button title={strings.media.pick} onPress={() => openGallery()} />
+          {selection.length > 0 && (
+            <Text>
+              최근 선택 {selection.length}개{"\n"}
+              {selection.join("\n")}
+            </Text>
+          )}
           <Button title="기록 알림 테스트" onPress={() => openCamera(true)} />
         </>
       )}

@@ -4,7 +4,7 @@ import { File, FileMode } from "expo-file-system";
 import { validateGallery } from "./galleryPolicy";
 import * as Picker from "expo-image-picker";
 
-import type { GalleryAsset, MediaResult } from "./types";
+import type { GalleryAsset, GalleryIssue, MediaResult } from "./types";
 
 function readAsset(asset: Picker.ImagePickerAsset) {
   try {
@@ -50,12 +50,21 @@ export function readSelection(
   if (!Number.isSafeInteger(remaining) || result.assets.length > remaining)
     return { status: "error", message: strings.media.limitExceeded };
   const assets: GalleryAsset[] = [];
+  // 같은 오류는 한 번만 안내하고, 나머지 파일은 선택 순서대로 유지한다.
+  const rejected = new Map<GalleryIssue, string>();
   for (const asset of result.assets) {
     const checked = readAsset(asset);
-    if (checked.status === "error") return checked;
-    assets.push(checked.asset);
+    if (checked.status === "error") rejected.set(checked.code, checked.message);
+    else assets.push(checked.asset);
   }
-  return { status: "selected", assets };
+  const issues = Array.from(rejected.keys());
+  if (!assets.length)
+    return {
+      status: "error",
+      message: Array.from(rejected.values()).join("\n"),
+      issues,
+    };
+  return { status: "selected", assets, issues };
 }
 
 export async function selectGallery(remaining: number): Promise<MediaResult> {
