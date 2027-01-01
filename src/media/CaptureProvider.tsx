@@ -15,7 +15,7 @@ import { Modal, Linking } from "react-native";
 import { Camera } from "expo-camera";
 import { NoticeDialog } from "../components/NoticeDialog";
 import { CameraScreen } from "../camera/CameraScreen";
-import { selectMedia } from "./picker";
+import { selectGallery } from "./picker";
 import type { MediaAction, MediaResult } from "./types";
 
 type Select = (
@@ -77,8 +77,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     busy.current = true;
     try {
-      if (action === "gallery") {
-        const result = await selectMedia(action);
+      if (typeof action === "object") {
+        const result = await selectGallery(action.galleryLimit);
         if (result.status === "error" && result.code) setFileError(result.code);
         return result;
       }

@@ -3,11 +3,9 @@ import { File, FileMode } from "expo-file-system";
 import { validateGallery } from "./galleryPolicy";
 import * as Picker from "expo-image-picker";
 
-import type { MediaAction, MediaResult } from "./types";
+import type { MediaResult } from "./types";
 
-export function readSelection(result: Picker.ImagePickerResult): MediaResult {
-  if (result.canceled) return { status: "cancelled" };
-  const asset = result.assets[0];
+function readAsset(asset: Picker.ImagePickerAsset) {
   try {
     const file = new File(asset.uri);
     const size = file.size;
@@ -27,26 +25,44 @@ export function readSelection(result: Picker.ImagePickerResult): MediaResult {
       status: "error",
       code: "INVALID_FILE",
       message: strings.common.invalidFile,
-    };
+    } as const;
   }
 }
 
-export async function selectMedia(action: MediaAction): Promise<MediaResult> {
+export function readSelection(
+  result: Picker.ImagePickerResult,
+  remaining: number,
+): MediaResult {
+  if (result.canceled || !result.assets.length) return { status: "cancelled" };
+  // 기기에서 선택 개수를 제한하지 못한 경우에도 남은 개수를 다시 확인한다.
+  if (result.assets.length > remaining)
+    return { status: "error", message: strings.media.limitExceeded };
+  const assets: Picker.ImagePickerAsset[] = [];
+  for (const asset of result.assets) {
+    const checked = readAsset(asset);
+    if (checked.status === "error") return checked;
+    assets.push(checked.asset);
+  }
+  return { status: "selected", assets };
+}
+
+export async function selectGallery(remaining: number): Promise<MediaResult> {
+  // selectionLimit이 0이면 무제한 선택이 되므로 갤러리를 열지 않는다.
+  if (!Number.isSafeInteger(remaining) || remaining <= 0)
+    return { status: "error", message: strings.media.limitExceeded };
   try {
-    if (action === "gallery") {
-      return readSelection(
-        await Picker.launchImageLibraryAsync({
-          mediaTypes: ["images", "videos"],
-          // 사진을 선택한 시각 대신 실제 촬영 시각을 표시하기 위해 요청한다.
-          exif: true,
-          quality: 1,
-          preferredAssetRepresentationMode:
-            Picker.UIImagePickerPreferredAssetRepresentationMode.Current,
-          videoExportPreset: Picker.VideoExportPreset.Passthrough,
-        }),
-      );
-    }
-    return { status: "error", message: strings.media.openCamera };
+    const result = await Picker.launchImageLibraryAsync({
+      allowsMultipleSelection: remaining > 1,
+      selectionLimit: remaining,
+      mediaTypes: ["images", "videos"],
+      // 사진을 선택한 시각 대신 실제 촬영 시각을 표시하기 위해 요청한다.
+      exif: true,
+      quality: 1,
+      preferredAssetRepresentationMode:
+        Picker.UIImagePickerPreferredAssetRepresentationMode.Current,
+      videoExportPreset: Picker.VideoExportPreset.Passthrough,
+    });
+    return readSelection(result, remaining);
   } catch {
     return {
       status: "error",

@@ -6,20 +6,22 @@ import { Alert, Button, Text, View } from "react-native";
 
 export function SetupScreen() {
   const select = useSelectMedia();
+  // TODO(web): 테스트용 3개 대신 그날 앨범에서 전달한 남은 개수를 사용한다.
+  const galleryLimit = 3;
   async function openGallery() {
-    const result = await select("gallery");
+    const result = await select({ galleryLimit });
     if (result.status === "error" && !result.code) Alert.alert(result.message);
-    if (result.status !== "success") return;
-    const { capturedAt } = getMediaMetadata(result.asset);
-    Alert.alert(
-      "선택 완료",
-      [
-        result.asset.fileName,
+    if (result.status !== "selected") return;
+    const labels = result.assets.map((asset) => {
+      const { capturedAt } = getMediaMetadata(asset);
+      return [
+        asset.fileName,
         capturedAt == null ? undefined : new Date(capturedAt).toLocaleString(),
       ]
         .filter(Boolean)
-        .join("\n"),
-    );
+        .join(" · ");
+    });
+    Alert.alert("선택 완료", labels.join("\n"));
   }
   async function openCamera(withTimer = false) {
     const now = Date.now();
