@@ -11,11 +11,12 @@ function readAsset(asset: Picker.ImagePickerAsset) {
     const size = file.size;
     const handle = file.open(FileMode.ReadOnly);
     try {
-      // 큰 영상도 파일 전체를 읽지 않고 앞쪽 128바이트까지만 검사한다.
+      // 큰 영상도 파일 전체를 읽지 않고 먼저 앞쪽 128바이트를 검사한다.
       return validateGallery(
         asset,
         size,
         handle.readBytesSync(Math.min(size, 128)),
+        handle,
       );
     } finally {
       handle.close();

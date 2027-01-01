@@ -1,3 +1,4 @@
+import { isLegacyMov, type MovieReader } from "./movieAtoms";
 import { strings } from "../strings";
 import type { ImagePickerAsset } from "expo-image-picker";
 
@@ -45,8 +46,9 @@ export function validateGallery(
   asset: ImagePickerAsset,
   size: number,
   bytes: Uint8Array,
+  file?: MovieReader,
 ) {
-  const format = detect(bytes);
+  let format = detect(bytes);
   const video = asset.type === "video";
   const maxSize = video ? MAX_VIDEO_SIZE_BYTES : MAX_IMAGE_SIZE_BYTES;
   const ext = asset.fileName?.split(".").pop()?.toLowerCase();
@@ -56,6 +58,18 @@ export function validateGallery(
     code: "INVALID_FILE",
     message: strings.common.invalidFile,
   } as const;
+  // ftyp이 없는 구형 MOV는 파일 정보와 내부 구조를 함께 확인한다.
+  if (
+    !format &&
+    file &&
+    video &&
+    size > 0 &&
+    size <= maxSize &&
+    (ext === "mov" || (mime && formats.mov.includes(mime))) &&
+    isLegacyMov(file, size)
+  ) {
+    format = "mov";
+  }
   // 헤더로 판별한 형식과 갤러리가 제공한 확장자·MIME 타입이 일치해야 한다.
   if (
     !format ||
