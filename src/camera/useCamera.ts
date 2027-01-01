@@ -147,6 +147,8 @@ export function useCamera(
   }
 
   function retake() {
+    setMode("photo");
+    setError("");
     setReady(false);
     setPhoto(null);
     resetVideo();
