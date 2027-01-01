@@ -1,4 +1,7 @@
 import type { ImagePickerAsset } from "expo-image-picker";
+export type GalleryAsset = ImagePickerAsset & {
+  videoCapturedAt?: number | null;
+};
 export type MediaAction = "photo" | "video" | { galleryLimit: number };
 export type CaptureAsset = {
   uri: string;
@@ -11,7 +14,7 @@ export type CaptureAsset = {
 };
 export type MediaResult =
   | { status: "success"; asset: ImagePickerAsset }
-  | { status: "selected"; assets: ImagePickerAsset[] }
+  | { status: "selected"; assets: GalleryAsset[] }
   | { status: "cancelled" }
   | {
       status: "error";

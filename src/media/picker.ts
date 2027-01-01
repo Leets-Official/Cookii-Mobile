@@ -1,9 +1,10 @@
+import { readVideoDate } from "./videoDate";
 import { strings } from "../strings";
 import { File, FileMode } from "expo-file-system";
 import { validateGallery } from "./galleryPolicy";
 import * as Picker from "expo-image-picker";
 
-import type { MediaResult } from "./types";
+import type { GalleryAsset, MediaResult } from "./types";
 
 function readAsset(asset: Picker.ImagePickerAsset) {
   try {
@@ -12,12 +13,22 @@ function readAsset(asset: Picker.ImagePickerAsset) {
     const handle = file.open(FileMode.ReadOnly);
     try {
       // 큰 영상도 파일 전체를 읽지 않고 먼저 앞쪽 128바이트를 검사한다.
-      return validateGallery(
+      const checked = validateGallery(
         asset,
         size,
         handle.readBytesSync(Math.min(size, 128)),
         handle,
       );
+      if (checked.status === "success" && asset.type === "video") {
+        return {
+          ...checked,
+          asset: {
+            ...checked.asset,
+            videoCapturedAt: readVideoDate(handle, size),
+          },
+        };
+      }
+      return checked;
     } finally {
       handle.close();
     }
@@ -38,7 +49,7 @@ export function readSelection(
   // 기기에서 선택 개수를 제한하지 못한 경우에도 남은 개수를 다시 확인한다.
   if (!Number.isSafeInteger(remaining) || result.assets.length > remaining)
     return { status: "error", message: strings.media.limitExceeded };
-  const assets: Picker.ImagePickerAsset[] = [];
+  const assets: GalleryAsset[] = [];
   for (const asset of result.assets) {
     const checked = readAsset(asset);
     if (checked.status === "error") return checked;

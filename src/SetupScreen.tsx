@@ -1,5 +1,5 @@
 // TODO: 팀 웹 주소 연결 후 이 파일 전체와 App.tsx의 임시 화면 분기를 제거 예정입니다
-import { getMediaMetadata } from "./media/mediaMetadata";
+import { albumCaptureTime } from "./media/mediaMetadata";
 import { strings } from "./strings";
 import type { MediaResult } from "./media/types";
 import { usePendingGallery, useSelectMedia } from "./media/CaptureProvider";
@@ -16,11 +16,16 @@ export function SetupScreen() {
   function showGalleryResult(result: MediaResult) {
     if (result.status === "error" && !result.code) Alert.alert(result.message);
     if (result.status !== "selected") return;
+    // TODO(web): 오늘 대신 웹에서 선택한 앨범 날짜를 전달한다.
+    const albumDay = new Date();
     const labels = result.assets.map((asset) => {
-      const { capturedAt } = getMediaMetadata(asset);
+      const time = albumCaptureTime(asset, albumDay);
       return [
         asset.fileName,
-        capturedAt == null ? undefined : new Date(capturedAt).toLocaleString(),
+        time?.toLocaleTimeString("ko-KR", {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
       ]
         .filter(Boolean)
         .join(" · ");
