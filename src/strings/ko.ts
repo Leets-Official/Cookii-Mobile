@@ -1,5 +1,8 @@
 export const ko = {
   common: {
+    tooLong: "30초 이하의 영상만 남길 수 있어요",
+    invalidFile: "올릴 수 없는 파일이에요",
+    chooseAnother: "다른 사진이나 영상을 골라 주세요.",
     close: "닫기",
     expired: "기록 알림 시간이 만료됐어요.",
     settingsFailed: "설정을 열지 못했어요.",
@@ -8,6 +11,10 @@ export const ko = {
     goSettings: "설정하러 가기",
   },
   media: {
+    pick: "갤러리에서 선택",
+    openCamera: "앱의 촬영 화면을 열어 주세요.",
+    pickerFailed:
+      "카메라나 갤러리를 열지 못했어요. 기기 권한을 확인한 후 다시 시도해 주세요.",
     busy: "촬영 또는 선택을 먼저 마쳐 주세요.",
     cameraCheck: "카메라 권한을 확인하지 못했어요. 다시 시도해 주세요.",
     cameraDenied: "카메라를 사용할 수 없어요",
