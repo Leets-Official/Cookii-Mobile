@@ -233,7 +233,6 @@ export function CameraScreen({
               recording,
               switchingMode,
               ready,
-              remaining,
               stop,
               capture,
               flipCamera,

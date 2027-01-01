@@ -16,6 +16,7 @@ export function useCamera(
   expiresAt?: number,
   notification?: RecordNotification,
 ) {
+  const deadline = expiresAt ?? notification?.expiresAt;
   const camera = useRef<CameraView>(null);
   const [mode, setMode] = useState(initialMode);
   const [flashOn, setFlashOn] = useState(false);
@@ -41,7 +42,7 @@ export function useCamera(
   const permissions = usePermissions(mode, setMode, setError);
   const recordingState = useRecording(
     camera,
-    expiresAt,
+    deadline,
     notification,
     setProcessing,
     setError,
@@ -104,13 +105,13 @@ export function useCamera(
   async function capture() {
     // 셔터를 연속으로 눌러도 촬영 요청은 한 번만 처리한다.
     if (operation.current || !ready || !camera.current) return;
-    const secondsLeft =
-      expiresAt === undefined ? VIDEO_SECONDS : (expiresAt - Date.now()) / 1000;
-    if (secondsLeft <= 0) {
-      return;
-    }
     operation.current = true;
     const capturedAt = Date.now();
+    // 만료 후 새로 찍는 사진과 영상은 일반 기록으로 처리한다.
+    const withinWindow = deadline !== undefined && capturedAt < deadline;
+    const secondsLeft = withinWindow
+      ? (deadline - capturedAt) / 1000
+      : VIDEO_SECONDS;
     setError("");
     try {
       if (mode === "photo") {
@@ -118,7 +119,11 @@ export function useCamera(
         const result = await camera.current.takePictureAsync({
           imageType: "jpg",
         });
-        rememberCapture(result.uri, capturedAt, notification);
+        rememberCapture(
+          result.uri,
+          capturedAt,
+          withinWindow ? notification : undefined,
+        );
         if (active.current)
           setPhoto({
             uri: result.uri,

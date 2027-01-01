@@ -10,7 +10,6 @@ export function CameraControls({
   recording,
   switchingMode,
   ready,
-  remaining,
   stop,
   capture,
   flipCamera,
@@ -22,7 +21,6 @@ export function CameraControls({
   recording: boolean;
   switchingMode: boolean;
   ready: boolean;
-  remaining?: number;
   stop: () => void;
   capture: () => void;
   flipCamera: () => void;
@@ -69,23 +67,12 @@ export function CameraControls({
                   : strings.camera.shutter
           }
           accessibilityState={{
-            disabled:
-              processing ||
-              switchingMode ||
-              !ready ||
-              (!recording && remaining === 0),
+            disabled: processing || switchingMode || !ready,
           }}
-          disabled={
-            processing ||
-            switchingMode ||
-            !ready ||
-            (!recording && remaining === 0)
-          }
+          disabled={processing || switchingMode || !ready}
           style={[
             styles.shutter,
-            (!ready || switchingMode || remaining === 0) &&
-              !recording &&
-              styles.disabled,
+            (!ready || switchingMode) && !recording && styles.disabled,
           ]}
           onPress={recording ? stop : capture}
         >
@@ -115,11 +102,8 @@ export function CameraControls({
           </Pressable>
         )}
       </View>
-      {mode === "video" && !recording && remaining !== 0 && (
+      {mode === "video" && !recording && (
         <Text style={styles.limit}>{strings.camera.videoLimit}</Text>
-      )}
-      {remaining === 0 && (
-        <Text style={styles.message}>{strings.common.expired}</Text>
       )}
     </View>
   );

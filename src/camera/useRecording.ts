@@ -33,9 +33,12 @@ export function useRecording(
   }, []);
   const recordingRef = useRef(false);
   const active = useRef(true);
+  const timedRecording = useRef(false);
   const stopping = useRef(false);
   const remaining =
-    expiresAt === undefined ? undefined : Math.max(0, (expiresAt - now) / 1000);
+    expiresAt === undefined || now >= expiresAt
+      ? undefined
+      : (expiresAt - now) / 1000;
   const stop = useCallback(() => {
     if (!recordingRef.current || stopping.current) return;
     stopping.current = true;
@@ -55,10 +58,12 @@ export function useRecording(
       expiresAt === undefined
         ? undefined
         : setInterval(() => {
-            setNow(Date.now());
+            const current = Date.now();
+            setNow(current);
+            if (current >= expiresAt) clearInterval(timer);
             if (
-              expiresAt !== undefined &&
-              Date.now() >= expiresAt &&
+              timedRecording.current &&
+              current >= expiresAt &&
               recordingRef.current
             )
               stop();
@@ -82,6 +87,8 @@ export function useRecording(
   ) {
     // 알림 시간이 30초보다 적게 남으면 마감 시각에 녹화를 종료한다.
     try {
+      timedRecording.current =
+        expiresAt !== undefined && capturedAt < expiresAt;
       const maxDuration = Math.min(VIDEO_SECONDS, secondsLeft);
       setLimit(maxDuration);
       setElapsed(0);
@@ -110,7 +117,11 @@ export function useRecording(
         if (!/\.mp4$/i.test(uri))
           throw new Error("Unexpected camera container");
         if (active.current) {
-          rememberCapture(uri, capturedAt, notification);
+          rememberCapture(
+            uri,
+            capturedAt,
+            timedRecording.current ? notification : undefined,
+          );
           setVideo(uri);
         }
       } else if (active.current) setError(strings.camera.videoFailed);
