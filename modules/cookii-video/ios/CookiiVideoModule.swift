@@ -14,6 +14,11 @@ public final class CookiiVideoModule: Module {
         return
       }
       let output = input.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".mp4")
+      // 녹화 종료 시 마지막 프레임이나 오디오가 30초를 넘으면 초과 구간만 제외한다.
+      let limit = CMTime(seconds: 30, preferredTimescale: 600)
+      if CMTimeCompare(session.asset.duration, limit) > 0 {
+        session.timeRange = CMTimeRange(start: .zero, duration: limit)
+      }
       session.outputURL = output
       session.outputFileType = .mp4
       session.shouldOptimizeForNetworkUse = true

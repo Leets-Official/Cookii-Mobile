@@ -96,14 +96,13 @@ function VideoPreview({ uri, ...props }: PreviewProps & { uri: string }) {
           setError(strings.camera.videoInfo);
           return;
         }
+        if (__DEV__) console.debug("[Camera] file ms", duration * 1000);
         // 녹화 타이머와 별개로 변환된 파일의 실제 길이를 확인한다.
         if (duration > VIDEO_SECONDS) {
           setAsset(null);
           setError(strings.camera.videoTooLong);
           return;
         }
-        if (__DEV__)
-          console.debug("[Camera] file ms", Math.round(duration * 1000));
         setAsset({
           uri,
           type: "video",
