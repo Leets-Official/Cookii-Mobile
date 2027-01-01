@@ -32,6 +32,10 @@ export function TeamWeb({ uri }: { uri: string }) {
     <WebView
       source={{ uri: url.href }}
       originWhitelist={[url.origin]}
+      // originWhitelist는 접두사만 비교하므로 호스트와 포트까지 다시 확인한다.
+      onShouldStartLoadWithRequest={(request) =>
+        parseWebUrl(request.url)?.origin === url.origin
+      }
       onError={() => setFailed(true)}
       onHttpError={() => setFailed(true)}
     />
