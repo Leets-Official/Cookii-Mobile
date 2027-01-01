@@ -15,7 +15,8 @@ import { Modal, Linking } from "react-native";
 import { Camera } from "expo-camera";
 import { NoticeDialog } from "../components/NoticeDialog";
 import { CameraScreen } from "../camera/CameraScreen";
-import { type MediaAction, type MediaResult } from "./types";
+import { selectMedia } from "./picker";
+import type { MediaAction, MediaResult } from "./types";
 
 type Select = (
   action: MediaAction,
@@ -40,6 +41,9 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const resolver = useRef<((result: MediaResult) => void) | null>(null);
   const busy = useRef(false);
+  const [fileError, setFileError] = useState<
+    "INVALID_FILE" | "VIDEO_TOO_LONG"
+  >();
   const [permissionNotice, setPermissionNotice] = useState(false);
   const [noticeError, setNoticeError] = useState("");
 
@@ -73,6 +77,11 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     busy.current = true;
     try {
+      if (action === "gallery") {
+        const result = await selectMedia(action);
+        if (result.status === "error" && result.code) setFileError(result.code);
+        return result;
+      }
       let permission = await Camera.getCameraPermissionsAsync();
       if (!permission.granted && permission.canAskAgain)
         permission = await Camera.requestCameraPermissionsAsync();
@@ -98,6 +107,20 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   return (
     <CaptureContext.Provider value={select}>
       {children}
+      <NoticeDialog
+        visible={!!fileError}
+        title={
+          fileError === "VIDEO_TOO_LONG"
+            ? strings.common.tooLong
+            : strings.common.invalidFile
+        }
+        message={
+          fileError === "INVALID_FILE"
+            ? strings.common.chooseAnother
+            : undefined
+        }
+        onClose={() => setFileError(undefined)}
+      />
       <NoticeDialog
         visible={permissionNotice}
         title={strings.media.cameraDenied}
