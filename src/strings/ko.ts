@@ -23,6 +23,7 @@ export const ko = {
     shutter: "사진 촬영",
     flipCamera: "앞뒤 카메라 전환",
     flip: "앞뒤 전환",
+    videoTooLong: "30초 이하의 영상만 남길 수 있어요. 다시 촬영해 주세요.",
     videoInfo: "영상 정보를 확인할 수 없어요. 다시 촬영해 주세요.",
     videoOpen: "영상을 열지 못했어요. 다시 촬영해 주세요.",
     videoPreview: "영상 미리보기",

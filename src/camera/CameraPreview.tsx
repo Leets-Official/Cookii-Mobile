@@ -1,3 +1,4 @@
+import { VIDEO_SECONDS } from "./limits";
 import { locale, strings } from "../strings";
 import { styles } from "./styles";
 import { View, Image, Text, Pressable } from "react-native";
@@ -93,6 +94,12 @@ function VideoPreview({ uri, ...props }: PreviewProps & { uri: string }) {
         if (!active) return;
         if (!size || !Number.isFinite(duration) || duration <= 0) {
           setError(strings.camera.videoInfo);
+          return;
+        }
+        // 녹화 타이머와 별개로 변환된 파일의 실제 길이를 확인한다.
+        if (duration > VIDEO_SECONDS) {
+          setAsset(null);
+          setError(strings.camera.videoTooLong);
           return;
         }
         if (__DEV__)

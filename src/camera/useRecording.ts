@@ -11,7 +11,7 @@ import type { CameraView } from "expo-camera";
 import { requireNativeModule } from "expo";
 import type { RecordNotification } from "../records/recordPolicy";
 import { rememberCapture } from "../media/mediaMetadata";
-export const VIDEO_SECONDS = 30;
+import { VIDEO_SECONDS } from "./limits";
 
 export function useRecording(
   camera: RefObject<CameraView | null>,
