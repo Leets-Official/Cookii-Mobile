@@ -13,6 +13,7 @@ export function readSelection(result: Picker.ImagePickerResult): MediaResult {
     const size = file.size;
     const handle = file.open(FileMode.ReadOnly);
     try {
+      // 큰 영상도 파일 전체를 읽지 않고 앞쪽 128바이트까지만 검사한다.
       return validateGallery(
         asset,
         size,
@@ -36,6 +37,7 @@ export async function selectMedia(action: MediaAction): Promise<MediaResult> {
       return readSelection(
         await Picker.launchImageLibraryAsync({
           mediaTypes: ["images", "videos"],
+          // 사진을 선택한 시각 대신 실제 촬영 시각을 표시하기 위해 요청한다.
           exif: true,
           quality: 1,
           preferredAssetRepresentationMode:

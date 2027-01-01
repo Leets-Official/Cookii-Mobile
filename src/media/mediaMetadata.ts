@@ -22,6 +22,7 @@ export function parseExifDate(value: unknown, offset?: unknown): number | null {
   );
   if (!match) return null;
   const [, y, m, d, h, min, sec] = match;
+  // Date가 2월 30일 같은 잘못된 날짜를 자동 보정하므로 원본과 비교한다.
   const local = new Date(+y, +m - 1, +d, +h, +min, +sec);
   if (
     local.getFullYear() !== +y ||
