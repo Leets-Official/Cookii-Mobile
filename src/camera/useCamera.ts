@@ -6,7 +6,6 @@ import { Platform } from "react-native";
 import type { CameraView, LensInfo } from "expo-camera";
 import type { CaptureAsset } from "../media/types";
 import { useRecording } from "./useRecording";
-import { VIDEO_SECONDS } from "./limits";
 import { usePermissions } from "./usePermissions";
 import type { RecordNotification } from "../records/recordPolicy";
 import { rememberCapture } from "../media/mediaMetadata";
@@ -49,7 +48,6 @@ export function useCamera(
     camera,
     pending,
     deadline,
-    notification,
     setProcessing,
     setError,
   );
@@ -115,9 +113,7 @@ export function useCamera(
     const capturedAt = Date.now();
     // 만료 후 새로 찍는 사진과 영상은 일반 기록으로 처리한다.
     const withinWindow = deadline !== undefined && capturedAt < deadline;
-    const secondsLeft = withinWindow
-      ? (deadline - capturedAt) / 1000
-      : VIDEO_SECONDS;
+    const captureNotification = withinWindow ? notification : undefined;
     setError("");
     try {
       if (mode === "photo") {
@@ -127,11 +123,7 @@ export function useCamera(
         });
         if (!active.current) return discardCapture(result.uri);
         pending.current = result.uri;
-        rememberCapture(
-          result.uri,
-          capturedAt,
-          withinWindow ? notification : undefined,
-        );
+        rememberCapture(result.uri, capturedAt, captureNotification);
         setPhoto({
           uri: result.uri,
           width: result.width,
@@ -141,7 +133,7 @@ export function useCamera(
           fileName: "record.jpg",
         });
       } else {
-        await record(camera.current, secondsLeft, capturedAt);
+        await record(camera.current, capturedAt, captureNotification);
       }
     } catch {
       if (active.current) setError(strings.camera.captureFailed);

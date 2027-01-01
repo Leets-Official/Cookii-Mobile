@@ -18,12 +18,10 @@ export function useRecording(
   camera: RefObject<CameraView | null>,
   pending: RefObject<string | null>,
   expiresAt: number | undefined,
-  notification: RecordNotification | undefined,
   setProcessing: (value: boolean) => void,
   setError: (message: string) => void,
 ) {
   const [recording, setRecording] = useState(false);
-  const [limit, setLimit] = useState(VIDEO_SECONDS);
   const [elapsed, setElapsed] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [video, setVideo] = useState<string | null>(null);
@@ -35,7 +33,6 @@ export function useRecording(
   }, []);
   const recordingRef = useRef(false);
   const active = useRef(true);
-  const timedRecording = useRef(false);
   const stopping = useRef(false);
   const remaining =
     expiresAt === undefined || now >= expiresAt
@@ -63,12 +60,6 @@ export function useRecording(
             const current = Date.now();
             setNow(current);
             if (current >= expiresAt) clearInterval(timer);
-            if (
-              timedRecording.current &&
-              current >= expiresAt &&
-              recordingRef.current
-            )
-              stop();
           }, 200);
     const subscription = AppState.addEventListener("change", (state) => {
       setNow(Date.now());
@@ -84,23 +75,19 @@ export function useRecording(
 
   async function record(
     device: CameraView,
-    secondsLeft: number,
     capturedAt: number,
+    notification?: RecordNotification,
   ) {
-    // 알림 시간이 30초보다 적게 남으면 마감 시각에 녹화를 종료한다.
+    // REC-02: 알림 인정 여부는 녹화 시작 시점에 결정하고 만료 후에도 녹화를 이어간다.
     let unfinished: string | null = null;
     try {
-      timedRecording.current =
-        expiresAt !== undefined && capturedAt < expiresAt;
-      const maxDuration = Math.min(VIDEO_SECONDS, secondsLeft);
-      setLimit(maxDuration);
       setElapsed(0);
       stopping.current = false;
       recordingRef.current = true;
       setRecording(true);
       requestedAt.current = performance.now();
       const result = await device.recordAsync({
-        maxDuration,
+        maxDuration: VIDEO_SECONDS,
         progressUpdateInterval: 0.1,
         codec: "avc1",
       });
@@ -122,11 +109,7 @@ export function useRecording(
         if (!/\.mp4$/i.test(uri))
           throw new Error("Unexpected camera container");
         if (active.current) {
-          rememberCapture(
-            uri,
-            capturedAt,
-            timedRecording.current ? notification : undefined,
-          );
+          rememberCapture(uri, capturedAt, notification);
           pending.current = uri;
           unfinished = null;
           setVideo(uri);
@@ -163,7 +146,7 @@ export function useRecording(
   return {
     recording,
     elapsed,
-    limit,
+    limit: VIDEO_SECONDS,
     remaining,
     stop,
     record,
