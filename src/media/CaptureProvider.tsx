@@ -11,11 +11,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Modal, Linking } from "react-native";
+import { Modal, Linking, Platform } from "react-native";
 import { Camera } from "expo-camera";
 import { NoticeDialog } from "../components/NoticeDialog";
 import { CameraScreen } from "../camera/CameraScreen";
-import { selectGallery } from "./picker";
+import { recoverGallery, selectGallery } from "./picker";
 import type { MediaAction, MediaResult } from "./types";
 
 type Select = (
@@ -30,6 +30,37 @@ export function useSelectMedia() {
   const select = useContext(CaptureContext);
   if (!select) throw new Error("CaptureProvider가 필요합니다.");
   return select;
+}
+
+const FileErrorContext = createContext<
+  ((code: "INVALID_FILE" | "VIDEO_TOO_LONG") => void) | null
+>(null);
+
+export function usePendingGallery(
+  remaining: number,
+  onResult: (result: MediaResult) => void,
+) {
+  const showError = useContext(FileErrorContext);
+  const recovery = useRef<ReturnType<typeof recoverGallery> | null>(null);
+  const delivered = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== "android" || delivered.current) return;
+    let active = true;
+    // 개발 모드에서 effect가 다시 실행되어도 같은 복구 요청을 공유한다.
+    recovery.current ??= recoverGallery(remaining);
+    recovery.current.then((result) => {
+      if (!active || delivered.current) return;
+      delivered.current = true;
+      recovery.current = null;
+      if (!result || result.status === "cancelled") return;
+      if (result.status === "error" && result.code && showError)
+        showError(result.code);
+      else onResult(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [remaining, onResult, showError]);
 }
 
 export function CaptureProvider({ children }: { children: ReactNode }) {
@@ -106,7 +137,9 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
 
   return (
     <CaptureContext.Provider value={select}>
-      {children}
+      <FileErrorContext.Provider value={setFileError}>
+        {children}
+      </FileErrorContext.Provider>
       <NoticeDialog
         visible={!!fileError}
         title={

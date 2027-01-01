@@ -35,7 +35,7 @@ export function readSelection(
 ): MediaResult {
   if (result.canceled || !result.assets.length) return { status: "cancelled" };
   // 기기에서 선택 개수를 제한하지 못한 경우에도 남은 개수를 다시 확인한다.
-  if (result.assets.length > remaining)
+  if (!Number.isSafeInteger(remaining) || result.assets.length > remaining)
     return { status: "error", message: strings.media.limitExceeded };
   const assets: Picker.ImagePickerAsset[] = [];
   for (const asset of result.assets) {
@@ -69,5 +69,20 @@ export async function selectGallery(remaining: number): Promise<MediaResult> {
       message: strings.media.pickerFailed,
       showSettings: true,
     };
+  }
+}
+
+// Android가 사진 선택 중 Activity를 재생성하면 원래 호출의 Promise로 결과가 오지 않는다.
+export async function recoverGallery(
+  remaining: number,
+): Promise<MediaResult | null> {
+  try {
+    const pending = await Picker.getPendingResultAsync();
+    if (!pending) return null;
+    if ("code" in pending)
+      return { status: "error", message: strings.media.pickerFailed };
+    return readSelection(pending, remaining);
+  } catch {
+    return { status: "error", message: strings.media.pickerFailed };
   }
 }

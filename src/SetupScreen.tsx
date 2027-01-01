@@ -1,15 +1,19 @@
 // TODO: 팀 웹 주소 연결 후 이 파일 전체와 App.tsx의 임시 화면 분기를 제거 예정입니다
 import { getMediaMetadata } from "./media/mediaMetadata";
 import { strings } from "./strings";
-import { useSelectMedia } from "./media/CaptureProvider";
+import type { MediaResult } from "./media/types";
+import { usePendingGallery, useSelectMedia } from "./media/CaptureProvider";
 import { Alert, Button, Text, View } from "react-native";
 
 export function SetupScreen() {
   const select = useSelectMedia();
   // TODO(web): 테스트용 3개 대신 그날 앨범에서 전달한 남은 개수를 사용한다.
   const galleryLimit = 3;
+  usePendingGallery(galleryLimit, showGalleryResult);
   async function openGallery() {
-    const result = await select({ galleryLimit });
+    showGalleryResult(await select({ galleryLimit }));
+  }
+  function showGalleryResult(result: MediaResult) {
     if (result.status === "error" && !result.code) Alert.alert(result.message);
     if (result.status !== "selected") return;
     const labels = result.assets.map((asset) => {
