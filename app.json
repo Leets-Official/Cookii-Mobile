@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Cookii",
+    "scheme": "cookii-dev",
+    "slug": "cookii-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.cookii.mobile.dev",
+      "supportsTablet": false,
+      "appleTeamId": "T4MC7AX9W9",
+      "deploymentTarget": "16.4"
+    },
+    "android": {
+      "package": "com.cookii.mobile.dev",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
+    ]
+  }
+}
