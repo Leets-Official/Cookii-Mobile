@@ -12,6 +12,8 @@ export const ko = {
   },
   media: {
     pick: "갤러리에서 선택",
+    limitTitle: "오늘의 기록 {count}개를 모두 남겼어요",
+    viewAlbum: "그날 앨범 보기",
     limitExceeded: "그날 남길 수 있는 기록 개수를 초과했어요.",
     pickerFailed:
       "카메라나 갤러리를 열지 못했어요. 기기 권한을 확인한 후 다시 시도해 주세요.",

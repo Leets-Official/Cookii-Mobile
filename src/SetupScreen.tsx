@@ -9,7 +9,13 @@ import { Alert, Button, Text, View } from "react-native";
 export function SetupScreen() {
   const select = useSelectMedia();
   const [selection, setSelection] = useState<string[]>([]);
-  const gallery = { galleryLimit: 3 };
+  const [viewingAlbum, setViewingAlbum] = useState(false);
+  // TODO(web): 남은 개수, 당일 한도와 그날 앨범 이동은 웹에서 연결한다.
+  const gallery = {
+    galleryLimit: 3,
+    dailyLimit: 3,
+    onViewAlbum: () => setViewingAlbum(true),
+  };
   usePendingGallery(gallery, showGalleryResult);
   async function openGallery(remaining = gallery.galleryLimit) {
     showGalleryResult(await select({ ...gallery, galleryLimit: remaining }));
@@ -57,6 +63,22 @@ export function SetupScreen() {
     if (result.status === "success")
       Alert.alert("촬영 완료", result.asset.fileName);
   }
+  if (__DEV__ && viewingAlbum) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <Text>그날 앨범 (테스트)</Text>
+        <Text>{selection.join("\n") || "선택한 파일이 없어요."}</Text>
+        <Button title="돌아가기" onPress={() => setViewingAlbum(false)} />
+      </View>
+    );
+  }
   return (
     <View
       style={{
@@ -72,6 +94,7 @@ export function SetupScreen() {
         <>
           <Button title="카메라" onPress={() => openCamera()} />
           <Button title={strings.media.pick} onPress={() => openGallery()} />
+          <Button title="남은 기록 0개 테스트" onPress={() => openGallery(0)} />
           {selection.length > 0 && (
             <Text>
               최근 선택 {selection.length}개{"\n"}

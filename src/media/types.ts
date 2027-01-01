@@ -4,8 +4,10 @@ export type GalleryAsset = ImagePickerAsset & {
 };
 export type GalleryRequest = {
   galleryLimit: number;
+  dailyLimit: number;
+  onViewAlbum: () => void;
 };
-export type GalleryIssue = "VIDEO_TOO_LONG" | "INVALID_FILE";
+export type GalleryIssue = "VIDEO_TOO_LONG" | "INVALID_FILE" | "LIMIT_REACHED";
 export type MediaAction = "photo" | "video" | GalleryRequest;
 export type CaptureAsset = {
   uri: string;

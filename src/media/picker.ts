@@ -41,11 +41,20 @@ function readAsset(asset: Picker.ImagePickerAsset) {
   }
 }
 
+function limitReached(): MediaResult {
+  return {
+    status: "error",
+    message: strings.media.limitExceeded,
+    issues: ["LIMIT_REACHED"],
+  };
+}
+
 export function readSelection(
   result: Picker.ImagePickerResult,
   remaining: number,
 ): MediaResult {
   if (result.canceled || !result.assets.length) return { status: "cancelled" };
+  if (remaining === 0) return limitReached();
   // 기기에서 선택 개수를 제한하지 못한 경우에도 남은 개수를 다시 확인한다.
   if (!Number.isSafeInteger(remaining) || result.assets.length > remaining)
     return { status: "error", message: strings.media.limitExceeded };
@@ -69,7 +78,8 @@ export function readSelection(
 
 export async function selectGallery(remaining: number): Promise<MediaResult> {
   // selectionLimit이 0이면 무제한 선택이 되므로 갤러리를 열지 않는다.
-  if (!Number.isSafeInteger(remaining) || remaining <= 0)
+  if (remaining === 0) return limitReached();
+  if (!Number.isSafeInteger(remaining) || remaining < 0)
     return { status: "error", message: strings.media.limitExceeded };
   try {
     const result = await Picker.launchImageLibraryAsync({

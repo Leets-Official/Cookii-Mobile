@@ -175,9 +175,14 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         <NoticeDialog
           visible
           title={
-            notice.issues[0] === "VIDEO_TOO_LONG"
-              ? strings.common.tooLong
-              : strings.common.invalidFile
+            notice.issues[0] === "LIMIT_REACHED"
+              ? strings.media.limitTitle.replace(
+                  "{count}",
+                  String(notice.request.dailyLimit),
+                )
+              : notice.issues[0] === "VIDEO_TOO_LONG"
+                ? strings.common.tooLong
+                : strings.common.invalidFile
           }
           message={
             notice.issues[0] === "INVALID_FILE"
@@ -185,6 +190,17 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
               : undefined
           }
           onClose={dismissIssue}
+          action={
+            notice.issues[0] === "LIMIT_REACHED"
+              ? {
+                  label: strings.media.viewAlbum,
+                  onPress: () => {
+                    dismissIssue();
+                    notice.request.onViewAlbum();
+                  },
+                }
+              : undefined
+          }
         />
       )}
       <NoticeDialog

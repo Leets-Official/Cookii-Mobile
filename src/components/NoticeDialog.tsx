@@ -7,13 +7,20 @@ export function NoticeDialog({
   message,
   onClose,
   onSettings,
+  action,
 }: {
   visible: boolean;
   title: string;
   message?: string;
   onClose: () => void;
   onSettings?: () => void;
+  action?: { label: string; onPress: () => void };
 }) {
+  const primary =
+    action ??
+    (onSettings
+      ? { label: strings.common.goSettings, onPress: onSettings }
+      : undefined);
   return (
     <Modal
       visible={visible}
@@ -28,15 +35,10 @@ export function NoticeDialog({
           <View style={s.row}>
             <ActionButton
               label={onSettings ? strings.common.close : strings.common.confirm}
-              secondary={!!onSettings}
+              secondary={!!primary}
               onPress={onClose}
             />
-            {onSettings && (
-              <ActionButton
-                label={strings.common.goSettings}
-                onPress={onSettings}
-              />
-            )}
+            {primary && <ActionButton {...primary} />}
           </View>
         </View>
       </View>
