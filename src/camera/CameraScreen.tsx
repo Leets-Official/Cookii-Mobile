@@ -63,6 +63,7 @@ export function CameraScreen({
     flipCamera,
     capture,
     retake,
+    keepCapture,
     permissions,
     recordingState,
   } = useCamera(initialMode, expiresAt, notification);
@@ -133,7 +134,13 @@ export function CameraScreen({
       </View>
 
       {showingPreview ? (
-        <CameraPreview {...{ video, photo, onFinish, retake, schedules }} />
+        <CameraPreview
+          {...{ video, photo, retake, schedules }}
+          onFinish={(result) => {
+            if (result.status === "success") keepCapture();
+            onFinish(result);
+          }}
+        />
       ) : !allowed ? (
         <View style={styles.permissions}>
           <Text style={styles.message}>

@@ -16,3 +16,7 @@ export function rememberCapture(
 export function getMediaMetadata({ uri }: { uri: string }) {
   return metadata.get(uri) ?? { capturedAt: null };
 }
+
+export function forgetCapture(uri: string) {
+  metadata.delete(uri);
+}

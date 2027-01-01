@@ -1,3 +1,4 @@
+import { discardCapture } from "./temporaryCapture";
 import { strings } from "../strings";
 import type { CameraMode } from "./types";
 import { useRef, useState, useEffect } from "react";
@@ -31,6 +32,7 @@ export function useCamera(
   const [facing, setFacing] = useState<"back" | "front">("back");
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<CaptureAsset | null>(null);
+  const pending = useRef<string | null>(null);
   const operation = useRef(false);
   const active = useRef(true);
 
@@ -38,11 +40,14 @@ export function useCamera(
     active.current = true;
     return () => {
       active.current = false;
+      discardCapture(pending.current);
+      pending.current = null;
     };
   }, []);
   const permissions = usePermissions(mode, setMode, setError);
   const recordingState = useRecording(
     camera,
+    pending,
     deadline,
     notification,
     setProcessing,
@@ -120,20 +125,21 @@ export function useCamera(
         const result = await camera.current.takePictureAsync({
           imageType: "jpg",
         });
+        if (!active.current) return discardCapture(result.uri);
+        pending.current = result.uri;
         rememberCapture(
           result.uri,
           capturedAt,
           withinWindow ? notification : undefined,
         );
-        if (active.current)
-          setPhoto({
-            uri: result.uri,
-            width: result.width,
-            height: result.height,
-            type: "image",
-            mimeType: "image/jpeg",
-            fileName: "record.jpg",
-          });
+        setPhoto({
+          uri: result.uri,
+          width: result.width,
+          height: result.height,
+          type: "image",
+          mimeType: "image/jpeg",
+          fileName: "record.jpg",
+        });
       } else {
         await record(camera.current, secondsLeft, capturedAt);
       }
@@ -147,7 +153,14 @@ export function useCamera(
     }
   }
 
+  function keepCapture() {
+    // 남긴 파일의 수명은 촬영 결과를 받은 쪽에서 관리한다.
+    pending.current = null;
+  }
+
   function retake() {
+    discardCapture(pending.current);
+    pending.current = null;
     setMode("photo");
     setError("");
     setReady(false);
@@ -182,6 +195,7 @@ export function useCamera(
     flipCamera,
     capture,
     retake,
+    keepCapture,
     permissions,
     recordingState,
   };

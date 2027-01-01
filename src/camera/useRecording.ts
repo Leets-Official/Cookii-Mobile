@@ -1,3 +1,4 @@
+import { discardCapture } from "./temporaryCapture";
 import { strings } from "../strings";
 import {
   useCallback,
@@ -15,6 +16,7 @@ import { VIDEO_SECONDS } from "./limits";
 
 export function useRecording(
   camera: RefObject<CameraView | null>,
+  pending: RefObject<string | null>,
   expiresAt: number | undefined,
   notification: RecordNotification | undefined,
   setProcessing: (value: boolean) => void,
@@ -86,6 +88,7 @@ export function useRecording(
     capturedAt: number,
   ) {
     // 알림 시간이 30초보다 적게 남으면 마감 시각에 녹화를 종료한다.
+    let unfinished: string | null = null;
     try {
       timedRecording.current =
         expiresAt !== undefined && capturedAt < expiresAt;
@@ -101,6 +104,7 @@ export function useRecording(
         progressUpdateInterval: 0.1,
         codec: "avc1",
       });
+      unfinished = result?.uri ?? null;
       clearClock();
       recordingRef.current = false;
       if (!active.current) return;
@@ -114,6 +118,7 @@ export function useRecording(
                 exportMP4(input: string): Promise<string>;
               }>("CookiiVideo").exportMP4(result.uri)
             : result.uri;
+        unfinished = uri;
         if (!/\.mp4$/i.test(uri))
           throw new Error("Unexpected camera container");
         if (active.current) {
@@ -122,10 +127,13 @@ export function useRecording(
             capturedAt,
             timedRecording.current ? notification : undefined,
           );
+          pending.current = uri;
+          unfinished = null;
           setVideo(uri);
         }
       } else if (active.current) setError(strings.camera.videoFailed);
     } finally {
+      discardCapture(unfinished);
       clearClock();
       recordingRef.current = false;
       if (active.current) setRecording(false);
