@@ -6,8 +6,8 @@ import type { ImagePickerAsset } from "expo-image-picker";
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff] as const;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 
-const MAX_IMAGE_SIZE_BYTES = 20_000_000;
-const MAX_VIDEO_SIZE_BYTES = 100_000_000;
+export const MAX_IMAGE_SIZE_BYTES = 20_000_000;
+export const MAX_VIDEO_SIZE_BYTES = 100_000_000;
 const MAX_VIDEO_DURATION_MS = 30_000;
 
 const formats = {
@@ -18,7 +18,9 @@ const formats = {
   mov: ["video/quicktime", "video/mov"],
 };
 
-function detect(bytes: Uint8Array): keyof typeof formats | undefined {
+export function detectMediaFormat(
+  bytes: Uint8Array,
+): keyof typeof formats | undefined {
   const startsWith = (signature: readonly number[]) =>
     signature.every((value, index) => bytes[index] === value);
 
@@ -48,7 +50,7 @@ export function validateGallery(
   bytes: Uint8Array,
   file?: MovieReader,
 ) {
-  let format = detect(bytes);
+  let format = detectMediaFormat(bytes);
   const video = asset.type === "video";
   const maxSize = video ? MAX_VIDEO_SIZE_BYTES : MAX_IMAGE_SIZE_BYTES;
   const ext = asset.fileName?.split(".").pop()?.toLowerCase();

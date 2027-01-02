@@ -23,6 +23,19 @@ export const ko = {
     cameraHint: "순간을 남기려면 휴대폰 설정에서 카메라 권한을 켜 주세요.",
     settingsHint: "설정을 열지 못했어요. 휴대폰 설정에서 쿠키를 찾아 주세요.",
   },
+  save: {
+    button: "기기에 저장하기",
+    saved: "기기에 저장했어요.",
+    failed: "저장하지 못했어요",
+    permissionDenied:
+      "기기에 저장하려면 휴대폰 설정에서 사진이나 저장 공간 권한을 켜 주세요.",
+    invalidFile: "파일을 확인할 수 없어요. 기록을 다시 열어 주세요.",
+    downloadFailed: "인터넷 연결을 확인하고 다시 시도해 주세요.",
+    serverFailed:
+      "서버에서 파일을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.",
+    saveFailed: "기기 저장 공간과 사진 권한을 확인해 주세요.",
+    retry: "다시 시도",
+  },
   camera: {
     photo: "사진",
     video: "영상",
