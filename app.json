@@ -29,6 +29,14 @@
     "plugins": [
       "expo-video",
       [
+        "expo-media-library",
+        {
+          "photosPermission": "쿠키에서 사진과 영상을 선택하려면 사진 접근이 필요해요.",
+          "savePhotosPermission": "쿠키의 사진과 영상을 기기에 저장하려면 사진 추가 권한이 필요해요.",
+          "granularPermissions": []
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "쿠키에서 사진과 영상을 촬영하려면 카메라 접근이 필요해요.",
